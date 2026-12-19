@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0b2e96;font-family:'Inter','Inter Display','DejaVu Sans',sans-serif}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;
+ background:radial-gradient(ellipse 80% 75% at 50% 42%,#2459e6 0%,#1745c2 52%,#0d2f98 100%)}
+#floor{position:absolute;left:0;top:864px;width:1920px;height:216px;
+ background:linear-gradient(#10307c,#0a2262)}
+#line{position:absolute;left:0;top:862px;width:1920px;height:3px;background:linear-gradient(90deg,rgba(242,199,92,0) 0,#f2c75c 12%,#ffe29a 50%,#f2c75c 88%,rgba(242,199,92,0))}
+#glow{position:absolute;left:880px;top:836px;width:900px;height:70px;border-radius:50%;
+ background:radial-gradient(ellipse,rgba(255,214,120,.55),rgba(255,214,120,0) 70%);filter:blur(6px)}
+#refl{position:absolute;left:0;top:868px;width:1920px;height:60px;background:linear-gradient(rgba(242,199,92,.10),rgba(242,199,92,0))}
+#label{position:absolute;left:110px;top:62px;color:#f6c657;font-weight:700;font-size:30px;letter-spacing:5px;text-transform:uppercase}
+#prog{position:absolute;left:110px;top:118px;display:flex;gap:14px}
+#prog i{display:block;width:66px;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+#brand{position:absolute;right:110px;top:62px;color:#f6c657;font-weight:700;font-size:26px;letter-spacing:5px}
+#scene{position:absolute;left:0;top:0;width:1920px;height:864px}
+.card{position:absolute;width:640px;min-height:210px;padding:30px 36px;border-radius:30px;background:#13307b;
+ border:2px solid rgba(255,255,255,.16);box-shadow:0 24px 48px rgba(3,15,70,.45);color:#fff;will-change:transform,opacity}
+.card .k{font-size:26px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:#ff6f91;margin-bottom:14px}
+.card .v{font-size:44px;font-weight:800;line-height:1.18}
+.card.g{background:#34f08a;color:#0a2262;border-color:rgba(255,255,255,.4)}
+.card.g .k{color:#0a2262;opacity:.7}
+.card.p{background:#e85a7c;color:#0a2262}
+.card.p .k{color:#0a2262;opacity:.7}
+.gold{color:#ffc93c}
+#chart{position:absolute;left:110px;top:190px;width:1300px;height:640px}
+#title{position:absolute;left:0;top:0;width:100%;text-align:center;color:#fff}
+#title h1{font-size:96px;font-weight:800;line-height:1.1;max-width:1500px;margin:0 auto}
+#title .u{width:220px;height:6px;margin:34px auto 0;border-radius:3px;background:#f6c657}
+#quote{position:absolute;left:110px;top:250px;width:1250px;color:#fff}
+#quote .q{font-size:62px;font-weight:700;line-height:1.25}
+#quote .a{margin-top:36px;font-size:36px;font-weight:700;color:#f6c657;letter-spacing:3px}
+#rk{position:absolute;left:1500px;top:470px;width:300px;height:400px}
+#cap{position:absolute;left:0;top:918px;width:1920px;text-align:center}
+#cap span{display:inline-block;padding:14px 34px;border-radius:24px;background:rgba(8,26,92,.62);
+ color:#fff;font-size:44px;font-weight:600;max-width:1500px}
+</style></head><body>
+<div id="stage">
+ <div id="floor"></div><div id="refl"></div><div id="glow"></div><div id="line"></div>
+ <div id="label"></div><div id="prog"></div><div id="brand">REICH IM KOPF</div>
+ <div id="scene"></div>
+ <svg id="rk" viewBox="0 0 300 400">
+  <ellipse id="rksh" cx="150" cy="392" rx="62" ry="9" fill="rgba(4,14,60,.55)"/>
+  <g id="rkb" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none">
+   <line x1="150" y1="150" x2="150" y2="262"/>
+   <line id="ll" x1="150" y1="262" x2="115" y2="385"/>
+   <line id="rl" x1="150" y1="262" x2="185" y2="385"/>
+   <line id="la" x1="150" y1="172" x2="60" y2="205"/>
+   <line id="ra" x1="150" y1="172" x2="235" y2="215"/>
+   <g id="head"><circle cx="150" cy="92" r="58" fill="#1745c2"/>
+    <text x="150" y="108" text-anchor="middle" font-size="44" font-weight="800" fill="#f6c657" stroke="none" font-family="Inter,sans-serif">RK</text>
+    <polyline points="168,38 190,24 202,34 222,8" stroke="#34f08a" stroke-width="7"/><polyline points="208,8 222,8 222,22" stroke="#34f08a" stroke-width="7"/></g>
+  </g>
+ </svg>
+ <div id="cap"><span></span></div>
+</div>
+<script>
+let S=null,cur=-1,els=[];
+const $=id=>document.getElementById(id);
+const eo=x=>1-Math.pow(1-x,3);
+const eb=x=>{const c1=1.4,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const de=(n,d=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function load(spec){S=spec;cur=-1;
+  const n=S.nchap||S.chapters.filter(c=>c.type!=='intro'&&c.type!=='outro').length;
+  $('prog').innerHTML=Array.from({length:n},()=>'<i></i>').join('');
+}
+function build(i){
+  const c=S.chapters[i],sc=$('scene');sc.innerHTML='';els=[];
+  if(c.type==='intro'||c.type==='outro'){
+    sc.innerHTML='<div id="title"><h1>'+c.heading+'</h1><div class="u"></div></div>';
+    const t=$('title');t.style.top=(c.type==='intro'?330:360)+'px';els=[t];
+  }else if(c.type==='points'){
+    const pts=(c.points||[]).slice(0,4);const cols=['','','','g'];
+    pts.forEach((p,k)=>{const d=document.createElement('div');
+      const mk=(c.merke!==undefined)?(c.merke&&k===pts.length-1):(k===pts.length-1&&pts.length>2);
+      d.className='card'+(mk?' g':'');
+      d.style.left=(110+(k%2)*680)+'px';d.style.top=(210+Math.floor(k/2)*250)+'px';
+      d.innerHTML='<div class="k">'+(mk?'Merke':'Punkt '+((c.n0||0)+k+1))+'</div><div class="v">'+p+'</div>';
+      sc.appendChild(d);els.push(d)});
+  }else if(c.type==='quote'){
+    sc.innerHTML='<div id="quote"><div class="q">„'+c.quote.text+'“</div><div class="a">— '+c.quote.author+'</div></div>';els=[$('quote')];
+  }else if(c.type==='chart'){
+    const ys=c.chart.ys,W=1300,H=490,pad=70;
+    const mn=Math.min(...ys),mx=Math.max(...ys),r=(mx-mn)||1;
+    const X=k=>pad+(W-pad-30)*k/(ys.length-1),Y=v=>30+(H-60)*(1-(v-mn)/r);
+    const pts=ys.map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(1));
+    const chg=(ys[ys.length-1]/ys[0]-1)*100;
+    let g='';for(let k=0;k<4;k++){const y=30+(H-60)*k/3,v=mx-r*k/3;
+      g+='<line x1="'+pad+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.14)"/><text x="0" y="'+(y+8)+'" fill="rgba(255,255,255,.75)" font-size="22" font-weight="600">'+de(v,0)+'</text>';}
+    sc.innerHTML='<div id="chart"><div style="color:#fff;font-size:44px;font-weight:800;margin-bottom:6px">'+c.chart.name+' <span class="gold">'+de(ys[ys.length-1])+'</span></div>'+
+     '<div style="color:'+(chg>=0?'#34f08a':'#ff6f91')+';font-size:30px;font-weight:700;margin-bottom:10px">'+(chg>=0?'+':'')+de(chg,1)+' % in ca. 6 Monaten</div>'+
+     '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="af" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c657" stop-opacity=".30"/><stop offset="1" stop-color="#f6c657" stop-opacity="0"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="6"/></filter></defs>'+g+
+     '<polygon id="ar" points="'+pts.join(' ')+' '+X(ys.length-1)+','+(H-30)+' '+X(0)+','+(H-30)+'" fill="url(#af)"/>'+
+     '<polyline id="gw" points="'+pts.join(' ')+'" fill="none" stroke="#f6c657" stroke-width="12" opacity=".55" filter="url(#gl)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>'+
+     '<polyline id="ln" points="'+pts.join(' ')+'" fill="none" stroke="#ffd66b" stroke-width="6" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>'+
+     '<circle id="dt" r="11" fill="#fff" cx="'+X(ys.length-1)+'" cy="'+Y(ys[ys.length-1])+'"/></svg>'+
+     '<div style="color:rgba(255,255,255,.6);font-size:22px;margin-top:6px">Quelle: '+(c.chart.source||'Yahoo Finance')+', Schlusskurse</div></div>';
+    els=[$('chart')];
+  }
+  const ci=(c.idx!==undefined)?c.idx:S.chapters.slice(0,i).filter(x=>x.type!=='intro'&&x.type!=='outro').length;
+  const isC=c.type!=='intro'&&c.type!=='outro';
+  $('label').textContent=isC?('Kapitel '+(ci+1)+' · '+(c.label||c.heading)):'';
+  [...$('prog').children].forEach((e,k)=>{e.style.background=!isC?'rgba(255,255,255,.22)':(k<ci?'#34f08a':(k===ci?'#f6c657':'rgba(255,255,255,.22)'))});
+  cur=i;
+}
+function arm(el,x1,y1,ang,len){el.setAttribute('x2',x1+Math.cos(ang)*len);el.setAttribute('y2',y1+Math.sin(ang)*len)}
+function setT(t){
+  let i=S.chapters.findIndex(c=>t>=c.t0&&t<c.t1);if(i<0)i=S.chapters.length-1;
+  if(i!==cur)build(i);
+  const c=S.chapters[i],lt=t-c.t0,dur=c.t1-c.t0;
+  const out=cl((lt-(dur-.5))/.5);
+  if(c.type==='points'){const n=els.length,gap=Math.min(2.2,(dur-1.5)/Math.max(n,1));
+    els.forEach((e,k)=>{const a=cl((lt-.4-k*gap)/.6),s=eb(a);
+      e.style.opacity=a*(1-out);e.style.transform='translateY('+((1-eo(a))*60)+'px) scale('+(.86+.14*s)+')'})}
+  else if(c.type==='chart'){const a=cl((lt-.3)/3.2);
+    $('ln').style.strokeDashoffset=1-eo(a);$('gw').style.strokeDashoffset=1-eo(a);
+    $('ar').style.opacity=eo(a);$('dt').style.opacity=a>.98?1:0;
+    $('dt').setAttribute('r',11+3*Math.sin(t*6));els[0].style.opacity=cl(lt/.4)*(1-out)}
+  else{els.forEach(e=>{const a=cl(lt/.6);e.style.opacity=a*(1-out);e.style.transform='translateY('+((1-eo(a))*40)+'px)'})}
+  // Figur
+  const talk=S.words.some(w=>t>=w[1]&&t<=w[2]);
+  const sw=Math.sin(t*2.1),pt=(c.type==='points'||c.type==='chart');
+  arm($('la'),150,172,pt?Math.PI+.28+.05*Math.sin(t*3):Math.PI*.78+.12*sw,95);
+  arm($('ra'),150,172,Math.PI*.22-.12*sw,90);
+  arm($('ll'),150,262,Math.PI*.5+.30+.02*sw,128);arm($('rl'),150,262,Math.PI*.5-.30-.02*sw,128);
+  $('rkb').setAttribute('transform','translate(0,'+(Math.sin(t*3.2)*(talk?3:1.5))+')');
+  // Untertitel
+  const ws=S.words;let k=ws.findIndex(w=>t<=w[2]);if(k<0)k=ws.length-1;
+  const g=Math.floor(k/7)*7,grp=ws.slice(g,g+7);
+  const show=grp.length&&t>=grp[0][1]-.05&&t<=grp[grp.length-1][2]+.5;
+  $('cap').firstChild.textContent=show?grp.map(w=>w[0]).join(' '):'';
+  $('cap').style.opacity=show?1:0;
+}
+</script></body></html>

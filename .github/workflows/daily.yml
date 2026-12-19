@@ -1,0 +1,57 @@
+name: Tagesvideo
+on:
+  schedule:
+    - cron: '17 3 * * *'   # ca. 4:17 Uhr deutscher Zeit (Winter)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tagesvideo
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+          pip install -q playwright==1.49.1
+      - name: Video erstellen
+        env:
+          CHROME: /usr/bin/google-chrome
+          ELEVEN_KEY: ${{ secrets.ELEVEN_KEY }}
+          ELEVEN_VOICE_NAME: Helmut
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 pipe/make.py
+      - name: Video als Release ablegen (falls nicht direkt auf YouTube)
+        if: success() && hashFiles('out/uploaded.txt') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="video-$(date +%Y-%m-%d)"
+          gh release create "$TAG" out/video.mp4 out/thumb.jpg out/meta.json \
+            --title "$(head -1 out/description.txt)" --notes-file out/description.txt
+      - name: Verlauf speichern
+        if: success()
+        run: |
+          git config user.name "rik-bot"
+          git config user.email "rik-bot@users.noreply.github.com"
+          git add state/history.json
+          git commit -m "Video $(date +%Y-%m-%d)" && git push || true
+      - name: Arbeitsdateien bei Fehler aufheben
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fehler-${{ github.run_id }}
+          path: |
+            out/*.json
+          retention-days: 7
