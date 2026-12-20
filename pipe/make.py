@@ -151,7 +151,7 @@ STORY = ("ERZÄHLWEISE – DOPAMIN-SCHLEIFE (Pflicht): Erzähle Finanzwissen als
          "Schleifen greifen ineinander; die große Frage wird erst am Ende ganz aufgelöst. "
          "Erfundene Beispielfiguren sind erlaubt, müssen aber als Beispiel erkennbar sein („Stell dir vor …“, „Nehmen wir Lisa …“); "
          "erfinde nie echte Personen, Firmen, Studien, Zitate oder Nachrichten. Alle Zahlen müssen realistisch und rechnerisch korrekt sein.")
-BAN = ['garantiert', 'sicherer gewinn', 'kauf jetzt', 'kaufe jetzt', 'jetzt kaufen', 'risikofrei', 'ohne risiko',
+BAN = ['garantierte rendite', 'garantierter gewinn', 'sicherer gewinn', 'kauf jetzt', 'kaufe jetzt', 'jetzt kaufen', 'risikofrei', 'ohne risiko',
        'verdopple', 'schnell reich']
 CHARTS = {'dax': ('DAX', '%5EGDAXI'), 'sp500': ('S&P 500', '%5EGSPC'), 'gold': ('Gold (USD/Unze)', 'GC%3DF'),
           'eurusd': ('Euro in US-Dollar', 'EURUSD%3DX'), 'btc': ('Bitcoin (USD)', 'BTC-USD'),
@@ -573,8 +573,22 @@ def make_short(items, hist):
     text = ' '.join(b['say'] for b in o['beats'])
     wc = len(text.split())
     log('Short:', o['title'], '|', wc, 'Wörter')
-    if wc < int(E.get('SHORT_MIN_WORDS', 140)) or any(b in text.lower() for b in BAN):
-        raise RuntimeError('Short-Skript unbrauchbar (%d Wörter)' % wc)
+    bad = [b for b in BAN if b in text.lower()]
+    if bad:
+        log('Kritische Formulierung %s – lasse umschreiben' % bad)
+        for bt in o['beats']:
+            if any(b in bt['say'].lower() for b in bad):
+                try:
+                    bt['say'] = llm('Du bist Lektor für ein deutsches Finanz-Video. ' + RULES,
+                                    'Formuliere diesen Satz neutral um, ohne Versprechen oder Kaufaufforderung, ohne die Wörter %s. '
+                                    'Gib nur den neuen Satz zurück:\n%s' % (bad, bt['say']), temp=0.3).strip().strip('"„“')
+                except RuntimeError:
+                    pass
+        text = ' '.join(b['say'] for b in o['beats'])
+        wc = len(text.split())
+    bad = [b for b in BAN if b in text.lower()]
+    if wc < int(E.get('SHORT_MIN_WORDS', 140)) or bad:
+        raise RuntimeError('Short-Skript unbrauchbar (%d Wörter, kritisch: %s)' % (wc, bad))
     segs, audio = tts_all([text])
     seg = segs[0]
     # Takt-Grenzen aus Zeichenzeiten
