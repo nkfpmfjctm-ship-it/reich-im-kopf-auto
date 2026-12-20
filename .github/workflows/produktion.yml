@@ -10,6 +10,14 @@ on:
         description: 'short, long oder leer (automatisch)'
         required: false
         default: ''
+      series:
+        description: 'Serien-Datei, z. B. state/series/lisa-erbe.json'
+        required: false
+        default: ''
+      part:
+        description: 'Teil-Nummer der Serie'
+        required: false
+        default: '1'
       engine:
         description: 'piper = kostenlose Stimme erzwingen (Test)'
         required: false
@@ -47,6 +55,8 @@ jobs:
           CHROME: /usr/bin/google-chrome
           FORCE_MODE: ${{ inputs.mode }}
           TTS_ENGINE: ${{ inputs.engine }}
+          SERIES_FILE: ${{ inputs.series }}
+          SERIES_PART: ${{ inputs.part }}
           PATH_EXTRA: .venv/bin
           ELEVEN_KEY: ${{ secrets.ELEVEN_KEY }}
           ELEVEN_VOICE_NAME: Helmut

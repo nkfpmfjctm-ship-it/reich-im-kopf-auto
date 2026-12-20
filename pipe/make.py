@@ -569,7 +569,13 @@ def short_plan(items, hist):
 
 def make_short(items, hist):
     import render
-    o = short_plan(items, hist)
+    if E.get('SERIES_FILE'):
+        ser = json.load(open(os.path.join(ROOT, E['SERIES_FILE']), encoding='utf-8'))
+        o = dict(ser['parts'][int(E.get('SERIES_PART', '1')) - 1])
+        o['used'] = []
+        log('Serie:', ser['name'], o['part'])
+    else:
+        o = short_plan(items, hist)
     text = ' '.join(b['say'] for b in o['beats'])
     wc = len(text.split())
     log('Short:', o['title'], '|', wc, 'Wörter')
@@ -612,7 +618,7 @@ def make_short(items, hist):
         if sc['type'] == 'number' and not sc['value']:
             sc['type'] = 'text'
         scenes.append(sc)
-    spec = {'format': 'short', 'fps': 60, 'part': '', 'duration': dur, 'words': seg['words'], 'scenes': scenes}
+    spec = {'format': 'short', 'fps': 60, 'part': o.get('part', ''), 'duration': dur, 'words': seg['words'], 'scenes': scenes}
     json.dump(spec, open(os.path.join(OUT, 'spec.json'), 'w'), ensure_ascii=False)
     log('Short-Länge: %.1f s' % dur)
     render.stills(spec, [min(1.2, dur / 2)], os.path.join(OUT, 'coverraw'))
