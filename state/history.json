@@ -68,5 +68,27 @@
   "uploaded": {
    "youtube": null
   }
+ },
+ {
+  "thema": "Altersvorsorgedepot und Garantien",
+  "title": "Toms teurer Renten-Fehler Teil 2 (Teil 2/3)",
+  "youtube": null,
+  "sekunden": 87,
+  "serie": {
+   "name": "Toms Renten-Geheimnis",
+   "part": 2,
+   "of": 3,
+   "recap": "Tom plant seine Altersvorsorge mit monatlich 150 Euro und steht vor der Wahl des neuen staatlichen Depots.",
+   "next_hook": "Welchen fatalen Fehler Tom bei der Wahl seines Depots fast gemacht hätte, siehst du im nächsten Teil."
+  },
+  "chars": 1141,
+  "stimme": "Helmut (ElevenLabs)",
+  "date": "2026-12-20",
+  "time": "17:24",
+  "mode": "short",
+  "tag": "v20261220-1720",
+  "uploaded": {
+   "youtube": null
+  }
  }
 ]
