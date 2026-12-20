@@ -540,6 +540,18 @@ def short_plan(items, hist):
                 'Gib dasselbe JSON zurück.' % (ctx, json.dumps(o, ensure_ascii=False)), temp=0.2, max_tokens=3000)
     if len(chk.get('beats', [])) >= 5:
         o.update({k: chk[k] for k in ('beats', 'title', 'caption') if chk.get(k)})
+    for _ in range(3):
+        wc = len(' '.join(b.get('say', '') for b in o['beats']).split())
+        if wc >= 160:
+            break
+        log('Short zu kurz (%d Wörter) – lasse verlängern' % wc)
+        ext = ljson('Du bist Kurzvideo-Autor für „Reich im Kopf“. ' + RULES + ' ' + STORY,
+                    'Dieses Short hat nur %d gesprochene Wörter. Es muss 170 bis 185 Wörter haben (über 61 Sekunden). '
+                    'Verlängere es: mehr Spannung, eine zusätzliche Schleife mit Finte, ein konkretes Rechenbeispiel. '
+                    'Hook und Schluss-Haken beibehalten, gleiche JSON-Struktur, 8 bis 11 Takte. Zähle die Wörter.\n\n%s'
+                    % (wc, json.dumps(o, ensure_ascii=False)), temp=0.6, max_tokens=3500)
+        if len(ext.get('beats', [])) >= 5:
+            o.update({k: ext[k] for k in ('beats', 'title', 'caption', 'hashtags') if ext.get(k)})
     for b in o['beats']:
         b['say'] = re.sub(r'[*#_>`]', '', b.get('say', '')).strip()
     o['beats'] = [b for b in o['beats'] if b['say']]
@@ -553,7 +565,7 @@ def make_short(items, hist):
     text = ' '.join(b['say'] for b in o['beats'])
     wc = len(text.split())
     log('Short:', o['title'], '|', wc, 'Wörter')
-    if wc < int(E.get('SHORT_MIN_WORDS', 110)) or any(b in text.lower() for b in BAN):
+    if wc < int(E.get('SHORT_MIN_WORDS', 140)) or any(b in text.lower() for b in BAN):
         raise RuntimeError('Short-Skript unbrauchbar (%d Wörter)' % wc)
     segs, audio = tts_all([text])
     seg = segs[0]
