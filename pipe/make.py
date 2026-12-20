@@ -42,7 +42,6 @@ FEEDS = [
     'https://www.faz.net/rss/aktuell/finanzen/',
     'https://www.handelsblatt.com/contentexport/feed/finanzen',
     'https://www.ecb.europa.eu/rss/press.html',
-    'https://www.finanztip.de/feed/',
 ]
 
 
@@ -68,7 +67,9 @@ def news():
 # ---------------- KI-Arbeiter (Gratis-Anbieter, reihum) ----------------
 PROVIDERS = [
     ('FREELLM_KEY', E.get('FREELLM_BASE', ''), E.get('FREELLM_MODEL', 'auto')),
+    ('GEMINI_API_KEY', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-flash-latest'),
     ('GEMINI_API_KEY', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.5-flash'),
+    ('GEMINI_API_KEY', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-flash-lite-latest'),
     ('GROQ_API_KEY', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'),
     ('CEREBRAS_API_KEY', 'https://api.cerebras.ai/v1', 'llama-3.3-70b'),
     ('MISTRAL_API_KEY', 'https://api.mistral.ai/v1', 'mistral-small-latest'),
@@ -82,7 +83,7 @@ def llm(system, user, temp=0.6, max_tokens=3000):
     for rnd in range(3):
         for env, base, model in PROVIDERS:
             key = E.get(env, '').strip()
-            if not key or not base or env in _dead:
+            if not key or not base or env in _dead or (env, model) in _dead:
                 continue
             try:
                 r = json.loads(http(base.rstrip('/') + '/chat/completions', {
@@ -94,9 +95,11 @@ def llm(system, user, temp=0.6, max_tokens=3000):
                 if txt:
                     return txt
             except urllib.error.HTTPError as ex:
-                last = '%s %s' % (env, ex.code)
+                last = '%s %s %s' % (env, model, ex.code)
                 if ex.code in (401, 403):
                     _dead.add(env)
+                elif ex.code == 404:
+                    _dead.add((env, model))
             except Exception as ex:
                 last = '%s %s' % (env, ex)
             log('KI-Anbieter fehlgeschlagen:', last)
