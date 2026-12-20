@@ -1,0 +1,59 @@
+{
+ "name": "Das 10-Jahre-Duell",
+ "parts": [
+  {
+   "part": "TEIL 1/3",
+   "thema": "Max gegen Ben – früh anfangen vs. später mehr sparen (Teil 1)",
+   "title": "Zwei Freunde, ein Gehalt – einer hat 61.000 € mehr (Teil 1/3)",
+   "caption": "Max und Ben, beide 20, gleiches Gehalt. Einer fängt heute an, der andere in 10 Jahren – mit mehr Geld. Wer gewinnt? Teil 2 folgt.",
+   "hashtags": ["geld", "finanzen", "sparen", "zinseszins", "sparplan", "geldanlage", "finanztipps", "azubi"],
+   "beats": [
+    {"say": "Zwei Freunde, gleiches Gehalt. Am Ende hat einer 61.000 Euro mehr.", "type": "hook", "text": "**61.000 €** Unterschied"},
+    {"say": "Max und Ben sind beide zwanzig, beide Azubis, beide haben jeden Monat ein bisschen Geld übrig.", "type": "text", "text": "Max & Ben, beide **20**"},
+    {"say": "Max entscheidet sich heute: Ab sofort legt er jeden Monat hundert Euro zur Seite und lässt sie arbeiten.", "type": "card", "label": "MAX", "style": "g", "text": "**100 €** im Monat, ab heute"},
+    {"say": "Ben lacht. Hundert Euro? Das bringt doch nichts. Mit dreißig verdiene ich mehr, dann lege ich gleich richtig los.", "type": "card", "label": "BEN", "style": "p", "text": "„Ich fang __später__ an“"},
+    {"say": "Und Ben hält Wort. Mit dreißig spart er nicht hundert, sondern hundertfünfzig Euro im Monat. Fünfzig Prozent mehr als Max.", "type": "number", "value": "150 €", "text": "Ben ab 30, jeden Monat"},
+    {"say": "Beide sparen bis fünfundsechzig. Ben zahlt am Ende sogar 9.000 Euro mehr ein als Max. Klingt nach einem klaren Sieg für Ben.", "type": "number", "value": "+9.000 €", "text": "Ben zahlt **mehr** ein"},
+    {"say": "Aber genau hier kippt die Geschichte. Rechnen wir als Beispiel mit sechs Prozent im Jahr, das ist nicht garantiert.", "type": "card", "label": "DIE FINTE", "style": "p", "text": "Beispiel: __6 %__ pro Jahr"},
+    {"say": "Dann liegt Ben mit fünfundsechzig nicht vorne. Er liegt fast 62.000 Euro hinten. Obwohl er mehr eingezahlt hat.", "type": "number", "value": "−61.893 €", "text": "Ben liegt **hinten**"},
+    {"say": "Wie kann jemand mehr einzahlen und trotzdem weniger haben? Die Antwort steckt in Max' ersten zehn Jahren. Die siehst du in Teil zwei. Folge Reich im Kopf, damit du ihn nicht verpasst.", "type": "cta", "text": "Teil 2: **Folge** jetzt"}
+   ]
+  },
+  {
+   "part": "TEIL 2/3",
+   "thema": "Max gegen Ben – der Wert der ersten 10 Jahre (Teil 2)",
+   "title": "Diese 12.000 € werden zu 133.000 € (Teil 2/3)",
+   "caption": "Teil 2: Warum Max' erste zehn Jahre mehr wert sind als alles, was Ben danach spart. Teil 1 ist auf meinem Profil.",
+   "hashtags": ["geld", "finanzen", "zinseszins", "sparen", "vermögen", "geldanlage", "finanztipps", "mindset"],
+   "beats": [
+    {"say": "12.000 Euro eingezahlt. Am Ende sind es über 133.000 Euro.", "type": "hook", "text": "12.000 € → **133.000 €**"},
+    {"say": "Kurz zurück: Ben hat mehr eingezahlt als Max und liegt trotzdem fast 62.000 Euro hinten. Wie geht das?", "type": "text", "text": "Mehr gezahlt, __weniger__ da"},
+    {"say": "Schauen wir uns Max' erste zehn Jahre an, von zwanzig bis dreißig. Hundert Euro im Monat, zusammen 12.000 Euro.", "type": "number", "value": "12.000 €", "text": "Max' erste 10 Jahre"},
+    {"say": "Mit dreißig hat Max daraus, im Beispiel mit sechs Prozent, rund 16.400 Euro. Ehrlich gesagt, unspektakulär.", "type": "number", "value": "16.388 €", "text": "Mit 30: eher **langweilig**"},
+    {"say": "Genau hier steigen die meisten aus. Sie denken: Das lohnt sich nicht. Und genau das ist der teuerste Denkfehler.", "type": "card", "label": "DENKFEHLER", "style": "p", "text": "„Das __lohnt__ sich nicht“"},
+    {"say": "Denn diese 16.400 Euro bleiben liegen, fünfunddreißig Jahre lang. Zinsen bringen Zinsen, und die bringen wieder Zinsen.", "type": "card", "label": "ZINSESZINS", "style": "g", "text": "Zinsen auf **Zinsen**"},
+    {"say": "Mit fünfundsechzig sind allein aus diesen ersten 12.000 Euro über 133.000 Euro geworden. Das ist fast die Hälfte von Max' ganzem Vermögen.", "type": "number", "value": "133.128 €", "text": "Nur aus den ersten 10 Jahren"},
+    {"say": "Ben fehlen genau diese zehn Jahre. Und die kann er mit keinem Gehalt der Welt zurückkaufen. Zeit ist der eine Rohstoff, den man nicht nachkaufen kann.", "type": "card", "label": "MERKE", "style": "g", "text": "**Zeit** kann man nicht kaufen"},
+    {"say": "Aber Ben gibt nicht auf. Er rechnet aus, wie viel er sparen müsste, um Max noch einzuholen. Die Zahl schockt ihn. Die siehst du in Teil drei. Folge Reich im Kopf.", "type": "cta", "text": "Teil 3: **Folge** jetzt"}
+   ]
+  },
+  {
+   "part": "TEIL 3/3",
+   "thema": "Max gegen Ben – kann Ben aufholen? (Teil 3)",
+   "title": "So viel müsste Ben zahlen, um aufzuholen (Teil 3/3)",
+   "caption": "Finale: Was Ben tun müsste, um Max noch einzuholen – und was das für dich heißt. Teil 1 und 2 sind auf meinem Profil.",
+   "hashtags": ["geld", "finanzen", "zinseszins", "sparplan", "sparen", "geldanlage", "finanztipps", "reichwerden"],
+   "beats": [
+    {"say": "Um Max einzuholen, müsste Ben fast doppelt so viel sparen.", "type": "hook", "text": "Fast **doppelt** so viel"},
+    {"say": "Ben ist dreißig und will es wissen: Wie viel muss ich jeden Monat zurücklegen, damit ich mit fünfundsechzig genauso viel habe wie Max?", "type": "text", "text": "Ben will **aufholen**"},
+    {"say": "Max hat im Beispiel mit sechs Prozent am Ende rund 275.000 Euro. Bei hundert Euro im Monat, seit er zwanzig ist.", "type": "number", "value": "275.599 €", "text": "Max mit 65"},
+    {"say": "Ben müsste dafür ab dreißig etwa 193 Euro im Monat sparen. Fast das Doppelte. Für genau dasselbe Ergebnis.", "type": "number", "value": "193 €", "text": "Ben, jeden Monat ab 30"},
+    {"say": "Ben schluckt. Zehn Jahre Warten kosten ihn also fast hundert Euro jeden Monat, fünfunddreißig Jahre lang.", "type": "card", "label": "DER PREIS", "style": "p", "text": "Warten kostet __93 €__ im Monat"},
+    {"say": "Und jetzt kommt die gute Nachricht. Ben hat verloren, aber nicht gegen Max. Er hat gegen die Zeit verloren. Und die läuft für dich gerade.", "type": "card", "label": "DIE WENDE", "style": "g", "text": "Die Zeit läuft **für dich**"},
+    {"say": "Es geht nicht darum, wie viel du sparst. Es geht darum, wann du anfängst. Schon kleine Beträge zählen, wenn sie früh starten.", "type": "card", "label": "MERKE", "style": "g", "text": "**Wann** schlägt **wie viel**"},
+    {"say": "Das hier ist eine Beispielrechnung, keine Anlageberatung. Echte Renditen schwanken. Aber das Prinzip bleibt.", "type": "text", "text": "Beispiel, keine **Anlageberatung**"},
+    {"say": "Bist du gerade Max oder Ben? Schreib es in die Kommentare. Und folge Reich im Kopf, die nächste Geschichte kommt schon.", "type": "cta", "text": "Max oder Ben? **Folge** jetzt"}
+   ]
+  }
+ ]
+}
