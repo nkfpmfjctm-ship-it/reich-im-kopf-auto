@@ -577,7 +577,7 @@ def short_plan(items, hist):
     o['beats'] = [b for b in o['beats'] if b['say']]
     o['used'] = used
     o['part'] = 'TEIL %d/%d' % (n, of)
-    o['title'] = re.sub(r'\s*\(Teil \d.*?\)', '', o.get('title', '')).strip()[:60] + ' (Teil %d/%d)' % (n, of)
+    o['title'] = re.sub(r'\s*[(\[–-]?\s*Teil\s*\d+(\s*/\s*\d+)?\s*[)\]]?', '', o.get('title', ''), flags=re.I).strip()[:60] + ' (Teil %d/%d)' % (n, of)
     name = (last or {}).get('name') if n > 1 else (o.get('serie') or o.get('thema') or 'Serie')
     o['serie_state'] = {'name': name, 'part': n, 'of': of, 'recap': str(o.get('recap', ''))[:400], 'next_hook': str(o.get('next_hook', ''))[:300]}
     return o
