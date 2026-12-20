@@ -1,6 +1,13 @@
 [
  {
   "date": "2026-12-20",
+  "time": "00:00",
+  "mode": "manuell",
+  "thema": "frühere ElevenLabs-Nutzung diesen Monat (Ausgleich)",
+  "chars": 13639
+ },
+ {
+  "date": "2026-12-20",
   "time": "14:02",
   "mode": "long",
   "thema": "Tagesgeld-Zinsen 4 Prozent",

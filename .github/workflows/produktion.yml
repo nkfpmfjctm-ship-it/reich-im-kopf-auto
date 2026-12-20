@@ -10,8 +10,8 @@ on:
         description: 'short, long oder leer (automatisch)'
         required: false
         default: ''
-      ignore_pacing:
-        description: '1 = Monatsverteilung ignorieren (nur für Tests)'
+      engine:
+        description: 'piper = kostenlose Stimme erzwingen (Test)'
         required: false
         default: ''
 permissions:
@@ -28,13 +28,26 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
-          python3 -m venv --system-site-packages .venv && ./.venv/bin/pip install -q playwright
+          python3 -m venv --system-site-packages .venv && ./.venv/bin/pip install -q playwright piper-tts
           echo "RELEASE_TAG=v$(date +%Y%m%d-%H%M)" >> $GITHUB_ENV
+      - name: Gratis-Stimme laden (Cache)
+        uses: actions/cache@v4
+        with:
+          path: voices
+          key: piper-thorsten-high-v1
+      - name: Gratis-Stimme pruefen
+        run: |
+          mkdir -p voices
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high
+          [ -s voices/de_DE-thorsten-high.onnx ] || curl -sSL -o voices/de_DE-thorsten-high.onnx $B/de_DE-thorsten-high.onnx
+          [ -s voices/de_DE-thorsten-high.onnx.json ] || curl -sSL -o voices/de_DE-thorsten-high.onnx.json $B/de_DE-thorsten-high.onnx.json
+          ls -la voices
       - name: Video erstellen
         env:
           CHROME: /usr/bin/google-chrome
           FORCE_MODE: ${{ inputs.mode }}
-          IGNORE_PACING: ${{ inputs.ignore_pacing }}
+          TTS_ENGINE: ${{ inputs.engine }}
+          PATH_EXTRA: .venv/bin
           ELEVEN_KEY: ${{ secrets.ELEVEN_KEY }}
           ELEVEN_VOICE_NAME: Helmut
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -45,7 +58,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: ./.venv/bin/python pipe/make.py
+        run: PATH="$PWD/.venv/bin:$PATH" ./.venv/bin/python pipe/make.py
       - name: Video als Release ablegen
         if: success() && hashFiles('out/video.mp4') != ''
         env:

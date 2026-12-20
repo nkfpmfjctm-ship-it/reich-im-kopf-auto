@@ -260,8 +260,68 @@ def ffdur(p):
 _CHARS = [0]
 
 
+ENGINE = ['eleven']
+
+
 def tts_all(texts):
-    _CHARS[0] += sum(len(t) for t in texts)
+    if ENGINE[0] == 'eleven':
+        try:
+            r = tts_eleven(texts)
+            _CHARS[0] += sum(len(t) for t in texts)
+            return r
+        except urllib.error.HTTPError as ex:
+            body = ''
+            try:
+                body = ex.read().decode()[:300]
+            except Exception:
+                pass
+            log('ElevenLabs abgelehnt (%s %s) – wechsle zur kostenlosen Stimme' % (ex.code, body))
+            ENGINE[0] = 'piper'
+    return tts_piper(texts)
+
+
+PIPER_MODEL = os.environ.get('PIPER_MODEL', os.path.join(ROOT, 'voices', 'de_DE-thorsten-high.onnx'))
+
+
+def tts_piper(texts):
+    """Kostenlose Stimme (Piper Thorsten). Satzweise erzeugt, Wortzeiten proportional zur Wortlänge."""
+    segs = []
+    for i, t in enumerate(texts):
+        sents = [x for x in re.split(r'(?<=[.!?…])\s+', t.strip()) if x]
+        wavs, words, chars, off = [], [], [], 0.0
+        for k, snt in enumerate(sents):
+            w = os.path.join(OUT, 'p%02d_%03d.wav' % (i, k))
+            subprocess.run(['piper', '--model', PIPER_MODEL, '--output_file', w, '--length_scale',
+                            E.get('PIPER_SPEED', '0.95'), '--sentence_silence', '0.15'],
+                           input=snt.encode(), check=True, capture_output=True)
+            d = ffdur(w)
+            wavs.append(w)
+            ws = snt.split()
+            tot = sum(len(x) + 1 for x in ws) or 1
+            cur = off + 0.05
+            span = max(d - 0.25, 0.3)
+            for x in ws:
+                dd = span * (len(x) + 1) / tot
+                words.append([x, round(cur, 3), round(cur + dd * 0.92, 3)])
+                for c in x + ' ':
+                    chars.append((c, cur))
+                cur += dd
+            off += d
+        lst = os.path.join(OUT, 'p%02d.txt' % i)
+        open(lst, 'w').write(''.join("file '%s'\n" % x for x in wavs))
+        wav = os.path.join(OUT, 'seg%02d.wav' % i)
+        subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst,
+                               '-af', 'apad=pad_dur=0.7', '-ar', '44100', '-ac', '2', wav])
+        segs.append({'wav': wav, 'dur': ffdur(wav), 'words': words, 'chars': chars})
+        log('Gratis-Stimme Teil %d/%d: %.0f s' % (i + 1, len(texts), segs[-1]['dur']))
+    lst = os.path.join(OUT, 'list.txt')
+    open(lst, 'w').write(''.join("file '%s'\n" % x['wav'] for x in segs))
+    audio = os.path.join(OUT, 'audio.wav')
+    subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', audio])
+    return segs, audio
+
+
+def tts_eleven(texts):
     model = E.get('ELEVEN_MODEL', 'eleven_multilingual_v2')
     vid = voice_id()
     segs = []
@@ -571,7 +631,7 @@ def budget_ok(need):
         elapsed = cycle - max(0, reset - now) if reset else cycle / 2
     except Exception as ex:
         # Schlüssel ohne Leserecht: selbst mitzählen (Kalendermonat)
-        limit = int(E.get('ELEVEN_LIMIT') or 121000)
+        limit = int(E.get('ELEVEN_LIMIT') or 40000)
         ym = TODAY.strftime('%Y-%m')
         used = sum(h.get('chars', 0) for h in load_hist() if str(h.get('date', '')).startswith(ym))
         import calendar
@@ -583,9 +643,7 @@ def budget_ok(need):
     log('ElevenLabs: Limit %d, verbraucht %d, frei %d, angespart bis jetzt %d, nötig %d' % (limit, used, left, allowed, need))
     if left < need:
         return False
-    if E.get('IGNORE_PACING') == '1':
-        return True
-    return used + need <= allowed
+    return True  # Chef-Vorgabe: Credits aufbrauchen, danach kostenlose Stimme
 
 
 def main():
@@ -593,15 +651,15 @@ def main():
     mode = next_mode(hist)
     need = EST[mode]
     log('Geplant:', mode)
-    if not budget_ok(need):
-        log('PAUSE: ElevenLabs-Budget für heute aufgebraucht – nächster Versuch beim nächsten Termin.')
-        open(os.path.join(OUT, 'skipped.txt'), 'w').write(mode)
-        return
+    if E.get('TTS_ENGINE') == 'piper' or not E.get('ELEVEN_KEY') or not budget_ok(need):
+        log('ElevenLabs-Credits reichen nicht – dieses Video bekommt die kostenlose Stimme.')
+        ENGINE[0] = 'piper'
     items = news()
     if len(items) < 10:
         raise RuntimeError('Zu wenige Nachrichten')
     rec = make_short(items, hist) if mode == 'short' else make_long(items, hist)
     rec['chars'] = _CHARS[0]
+    rec['stimme'] = 'Helmut (ElevenLabs)' if ENGINE[0] == 'eleven' else 'Thorsten (kostenlos)'
     rec.update({'date': TODAY.isoformat(), 'time': time.strftime('%H:%M'), 'mode': mode,
                 'tag': E.get('RELEASE_TAG', ''), 'uploaded': {'youtube': rec.get('youtube')}})
     open(os.path.join(OUT, 'mode.txt'), 'w').write(mode)
