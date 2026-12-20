@@ -516,11 +516,22 @@ SHORT_ANGLES = ['aktuelle Nachricht des Tages', 'Denkfehler beim Geld', 'Rechenb
 def short_plan(items, hist):
     recent = [h['thema'] for h in hist[-40:]]
     angle = SHORT_ANGLES[len(hist) % len(SHORT_ANGLES)]
+    last = next((h.get('serie') for h in reversed(hist) if h.get('mode') == 'short'), None)
+    if isinstance(last, dict) and last.get('part', 3) < last.get('of', 3):
+        n, of = last['part'] + 1, last['of']
+        serie_txt = ('SERIE: Dies ist TEIL %d von %d der Serie „%s“. Bisherige Handlung: %s Der letzte offene Haken war: %s '
+                     'Setze genau dort an, gleiche Hauptfigur. %s' % (n, of, last['name'], last.get('recap', ''), last.get('next_hook', ''),
+                     'Teil %d löst die große Frage ganz auf und endet mit einem Hinweis auf eine neue Geschichte.' % of if n == of
+                     else 'Löse nur einen Teil auf und setze am Ende einen neuen Haken für Teil %d.' % (n + 1)))
+    else:
+        n, of = 1, 3
+        serie_txt = ('SERIE: Dies ist TEIL 1 von 3 einer neuen Mini-Serie mit EINER Hauptfigur (Vorname, Alter, Beruf) und einer großen Frage, '
+                     'die erst in Teil 3 aufgelöst wird. Teil 1 endet mit einem Cliffhanger, der Teil 2 unbedingt erzwingt.')
     ntext = '\n'.join('- [%d] %s: %s' % (i, x['t'], x['d'][:160]) for i, x in enumerate(items[:60]))
     sysm = ('Du bist Kurzvideo-Autor für „Reich im Kopf“ (YouTube Shorts, TikTok, Instagram Reels). '
             'Du weißt genau, was in den ersten 2 Sekunden fesselt und Leute bis zum Ende schauen lässt.\n' + KONZEPT + '\n' + RULES)
     usr = ('Heute ist %s. Aktuelle Finanznachrichten:\n%s\n\nSchon gemachte Themen (nicht wiederholen): %s\n\n'
-           'Blickwinkel für dieses Short: %s.\n'
+           'Blickwinkel für dieses Short: %s.\n' + serie_txt.replace('%', '%%') + '\n'
            'Schreibe eine Finanz-Story als Short von 63 bis 72 Sekunden (ca. 165 bis 185 gesprochene Wörter). '
            + STORY + ' Für das Short: Satz 1 ist zugleich Einsatz und Haken (max 12 Wörter, Figur + Risiko + Zeitdruck oder schockierende Zahl). '
            'Mindestens 2 ineinandergreifende Schleifen, die Finte kurz nach der Mitte, die Auflösung erst in den letzten 10 Sekunden. '
@@ -532,7 +543,8 @@ def short_plan(items, hist):
            '"chart" (chart: einer von %s, nur wenn passend, höchstens einmal), "cta" (text, letzter Takt). '
            'Markiere in Szenentexten 1 Schlüsselwort mit **so** (gold) oder __so__ (pink).\n'
            'Gib JSON: {"thema":"kurz","title":"Titel max 70 Zeichen, neugierig","beats":[{"say":"...","type":"...","text":"...","value":"...","label":"...","style":"","chart":null}],'
-           '"caption":"Beschreibung 1-2 Sätze","hashtags":["8 passende deutsche Hashtags ohne #"],"news_ids":[genutzte Nummern]}'
+           '"caption":"Beschreibung 1-2 Sätze","hashtags":["8 passende deutsche Hashtags ohne #"],"news_ids":[genutzte Nummern],'
+           '"serie":"Name der Serie (gleich für alle Teile)","recap":"Handlung bisher in 2 Sätzen","next_hook":"offene Frage am Ende dieses Teils"}'
            ) % (TODAY.strftime('%d.%m.%Y'), ntext, ', '.join(recent) or 'keine', angle, list(CHARTS))
     o = ljson(sysm, usr, temp=0.85, max_tokens=3000)
     used = [items[i] for i in o.get('news_ids', []) if isinstance(i, int) and 0 <= i < len(items)][:6]
@@ -564,6 +576,10 @@ def short_plan(items, hist):
         b['say'] = re.sub(r'[*#_>`]', '', b.get('say', '')).strip()
     o['beats'] = [b for b in o['beats'] if b['say']]
     o['used'] = used
+    o['part'] = 'TEIL %d/%d' % (n, of)
+    o['title'] = re.sub(r'\s*\(Teil \d.*?\)', '', o.get('title', '')).strip()[:60] + ' (Teil %d/%d)' % (n, of)
+    name = (last or {}).get('name') if n > 1 else (o.get('serie') or o.get('thema') or 'Serie')
+    o['serie_state'] = {'name': name, 'part': n, 'of': of, 'recap': str(o.get('recap', ''))[:400], 'next_hook': str(o.get('next_hook', ''))[:300]}
     return o
 
 
@@ -641,7 +657,7 @@ def make_short(items, hist):
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), ensure_ascii=False, indent=1)
     open(os.path.join(OUT, 'description.txt'), 'w').write(meta['title'] + '\n\n' + desc)
     vid = yt_upload(video, cover, meta)
-    return {'thema': o['thema'], 'title': o['title'], 'youtube': vid, 'sekunden': round(dur)}
+    return {'thema': o['thema'], 'title': o['title'], 'youtube': vid, 'sekunden': round(dur), 'serie': o.get('serie_state')}
 
 
 # ================= Planung & Budget =================
