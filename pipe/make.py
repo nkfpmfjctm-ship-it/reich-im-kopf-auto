@@ -78,7 +78,7 @@ PROVIDERS = [
 _dead = set()
 
 
-def llm(system, user, temp=0.6, max_tokens=3000):
+def llm(system, user, temp=0.6, max_tokens=3000, as_json=False):
     last = None
     for rnd in range(3):
         for env, base, model in PROVIDERS:
@@ -86,10 +86,14 @@ def llm(system, user, temp=0.6, max_tokens=3000):
             if not key or not base or env in _dead or (env, model) in _dead:
                 continue
             try:
-                r = json.loads(http(base.rstrip('/') + '/chat/completions', {
-                    'model': model, 'temperature': temp, 'max_tokens': max_tokens,
-                    'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]},
-                    {'Authorization': 'Bearer ' + key}, timeout=180))
+                body = {'model': model, 'temperature': temp, 'max_tokens': max(max_tokens, 8192),
+                        'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
+                if as_json:
+                    body['response_format'] = {'type': 'json_object'}
+                if 'googleapis' in base:
+                    body['reasoning_effort'] = 'low'
+                r = json.loads(http(base.rstrip('/') + '/chat/completions', body,
+                                    {'Authorization': 'Bearer ' + key}, timeout=240))
                 txt = r['choices'][0]['message']['content'] or ''
                 txt = re.sub(r'<think>.*?</think>', '', txt, flags=re.S).strip()
                 if txt:
@@ -116,7 +120,7 @@ def jparse(txt):
 def ljson(system, user, **kw):
     for i in range(3):
         try:
-            return jparse(llm(system, user + '\n\nAntworte NUR mit gültigem JSON.', **kw))
+            return jparse(llm(system, user + '\n\nAntworte NUR mit gültigem JSON.', as_json=True, **kw))
         except (ValueError, KeyError) as ex:
             log('JSON kaputt, neuer Versuch', ex)
     raise RuntimeError('KI liefert kein gültiges JSON')
@@ -545,11 +549,15 @@ def short_plan(items, hist):
         if wc >= 160:
             break
         log('Short zu kurz (%d Wörter) – lasse verlängern' % wc)
-        ext = ljson('Du bist Kurzvideo-Autor für „Reich im Kopf“. ' + RULES + ' ' + STORY,
+        try:
+          ext = ljson('Du bist Kurzvideo-Autor für „Reich im Kopf“. ' + RULES + ' ' + STORY,
                     'Dieses Short hat nur %d gesprochene Wörter. Es muss 170 bis 185 Wörter haben (über 61 Sekunden). '
                     'Verlängere es: mehr Spannung, eine zusätzliche Schleife mit Finte, ein konkretes Rechenbeispiel. '
                     'Hook und Schluss-Haken beibehalten, gleiche JSON-Struktur, 8 bis 11 Takte. Zähle die Wörter.\n\n%s'
                     % (wc, json.dumps(o, ensure_ascii=False)), temp=0.6, max_tokens=3500)
+        except RuntimeError as ex:
+            log('Verlängern fehlgeschlagen:', ex)
+            continue
         if len(ext.get('beats', [])) >= 5:
             o.update({k: ext[k] for k in ('beats', 'title', 'caption', 'hashtags') if ext.get(k)})
     for b in o['beats']:
