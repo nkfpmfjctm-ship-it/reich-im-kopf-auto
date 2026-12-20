@@ -1,12 +1,23 @@
-name: Tagesvideo
+name: Produktion
 on:
   schedule:
-    - cron: '17 3 * * *'   # ca. 4:17 Uhr deutscher Zeit (Winter)
+    - cron: '37 4 * * *'    # ca. 5:37 Uhr
+    - cron: '7 11 * * *'    # ca. 12:07 Uhr
+    - cron: '23 16 * * *'   # ca. 17:23 Uhr
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'short, long oder leer (automatisch)'
+        required: false
+        default: ''
+      ignore_pacing:
+        description: '1 = Monatsverteilung ignorieren (nur für Tests)'
+        required: false
+        default: ''
 permissions:
   contents: write
 concurrency:
-  group: tagesvideo
+  group: produktion
 jobs:
   video:
     runs-on: ubuntu-latest
@@ -18,9 +29,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
           python3 -m venv --system-site-packages .venv && ./.venv/bin/pip install -q playwright
+          echo "RELEASE_TAG=v$(date +%Y%m%d-%H%M)" >> $GITHUB_ENV
       - name: Video erstellen
         env:
           CHROME: /usr/bin/google-chrome
+          FORCE_MODE: ${{ inputs.mode }}
+          IGNORE_PACING: ${{ inputs.ignore_pacing }}
           ELEVEN_KEY: ${{ secrets.ELEVEN_KEY }}
           ELEVEN_VOICE_NAME: Helmut
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -32,26 +46,25 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: ./.venv/bin/python pipe/make.py
-      - name: Video als Release ablegen (falls nicht direkt auf YouTube)
-        if: success() && hashFiles('out/uploaded.txt') == ''
+      - name: Video als Release ablegen
+        if: success() && hashFiles('out/video.mp4') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="video-$(date +%Y-%m-%d)"
-          gh release create "$TAG" out/video.mp4 out/thumb.jpg out/meta.json \
-            --title "$(head -1 out/description.txt)" --notes-file out/description.txt
+          MODE=$(cat out/mode.txt)
+          gh release create "$RELEASE_TAG" out/video.mp4 out/thumb.jpg out/meta.json \
+            --title "[$MODE] $(head -1 out/description.txt)" --notes-file out/description.txt
       - name: Verlauf speichern
-        if: success()
+        if: success() && hashFiles('out/video.mp4') != ''
         run: |
           git config user.name "rik-bot"
           git config user.email "rik-bot@users.noreply.github.com"
           git add state/history.json
-          git commit -m "Video $(date +%Y-%m-%d)" && git push || true
+          git commit -m "Video $RELEASE_TAG" && (git pull --rebase -q; git push) || true
       - name: Arbeitsdateien bei Fehler aufheben
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: fehler-${{ github.run_id }}
-          path: |
-            out/*.json
+          path: out/*.json
           retention-days: 7

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b2e96;font-family:'Inter','DejaVu Sans',sans-serif}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;
+ background:radial-gradient(ellipse 95% 60% at 50% 38%,#2a62f0 0%,#1745c2 50%,#0d2f98 100%)}
+#floor{position:absolute;left:0;top:1452px;width:1080px;height:468px;background:linear-gradient(#10307c,#081d58)}
+#line{position:absolute;left:0;top:1450px;width:1080px;height:4px;background:linear-gradient(90deg,rgba(242,199,92,0),#f2c75c 15%,#ffe29a 50%,#f2c75c 85%,rgba(242,199,92,0))}
+#glow{position:absolute;left:190px;top:1418px;width:700px;height:76px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,214,120,.55),rgba(255,214,120,0) 70%);filter:blur(8px)}
+#refl{position:absolute;left:0;top:1456px;width:1080px;height:70px;background:linear-gradient(rgba(242,199,92,.12),rgba(242,199,92,0))}
+#top{position:absolute;left:0;top:150px;width:1080px;text-align:center}
+#brand{color:#f6c657;font-weight:700;font-size:30px;letter-spacing:7px}
+#part{display:inline-block;margin-top:18px;padding:8px 22px;border-radius:18px;border:2px solid rgba(246,198,87,.7);color:#f6c657;font-weight:600;font-size:30px;letter-spacing:3px}
+#bar{position:absolute;left:90px;top:96px;width:900px;height:8px;border-radius:4px;background:rgba(255,255,255,.18)}
+#bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#34f08a,#f6c657)}
+#sc{position:absolute;left:0;top:330px;width:1080px;height:760px}
+.h{position:absolute;left:70px;width:940px;text-align:center;color:#fff;font-weight:800;font-size:92px;line-height:1.08;will-change:transform,opacity}
+.h b{color:#ffc93c}.h em{font-style:normal;color:#ff6f91}
+.card{position:absolute;left:90px;width:900px;padding:44px 50px;border-radius:40px;background:#13307b;border:2px solid rgba(255,255,255,.18);box-shadow:0 30px 60px rgba(3,15,70,.5);color:#fff;will-change:transform,opacity}
+.card .k{font-size:32px;font-weight:700;letter-spacing:5px;color:#ff6f91;margin-bottom:18px}
+.card .v{font-size:66px;font-weight:800;line-height:1.15}
+.card.g{background:#34f08a;color:#0a2262}.card.g .k{color:#0a2262;opacity:.65}
+.card.p{background:#ff6f91;color:#0a2262}.card.p .k{color:#0a2262;opacity:.65}
+.num{position:absolute;left:0;width:1080px;text-align:center;will-change:transform,opacity}
+.num .n{font-size:230px;font-weight:900;color:#ffc93c;line-height:1;text-shadow:0 0 60px rgba(255,201,60,.35)}
+.num .l{margin:28px auto 0;max-width:900px;font-size:52px;font-weight:700;color:#fff;line-height:1.2}
+#cap{position:absolute;left:60px;top:1130px;width:960px;text-align:center;color:#fff;font-weight:800;font-size:64px;line-height:1.18;text-shadow:0 4px 18px rgba(0,0,30,.6)}
+#cap span{display:inline-block;margin:0 .14em}
+#cap span.on{color:#ffc93c;transform:scale(1.06)}
+#rk{position:absolute;left:440px;top:1240px;width:200px;height:220px}
+</style></head><body>
+<div id="st">
+ <div id="floor"></div><div id="refl"></div><div id="glow"></div><div id="line"></div>
+ <div id="bar"><i></i></div>
+ <div id="top"><div id="brand">REICH IM KOPF</div><div id="part"></div></div>
+ <div id="sc"></div>
+ <svg id="rk" viewBox="0 0 300 330">
+  <ellipse cx="150" cy="325" rx="60" ry="8" fill="rgba(4,14,60,.55)"/>
+  <g id="rkb" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none">
+   <line x1="150" y1="140" x2="150" y2="230"/>
+   <line id="ll" x1="150" y1="230" x2="120" y2="320"/><line id="rl" x1="150" y1="230" x2="180" y2="320"/>
+   <line id="la" x1="150" y1="160" x2="80" y2="200"/><line id="ra" x1="150" y1="160" x2="220" y2="200"/>
+   <circle cx="150" cy="82" r="56" fill="#1745c2"/>
+   <text x="150" y="98" text-anchor="middle" font-size="44" font-weight="800" fill="#f6c657" stroke="none" font-family="Inter,sans-serif">RK</text>
+   <polyline points="166,30 188,16 200,26 220,0" stroke="#34f08a" stroke-width="8"/><polyline points="206,0 220,0 220,14" stroke="#34f08a" stroke-width="8"/>
+  </g>
+ </svg>
+ <div id="cap"></div>
+</div>
+<script>
+let S=null,cur=-1,els=[];
+const $=id=>document.getElementById(id);
+const eo=x=>1-Math.pow(1-x,3);
+const eb=x=>{const c1=1.5,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const de=(n,d=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mark=s=>(s||'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<em>$1</em>');
+function load(spec){S=spec;cur=-1;$('part').textContent=S.part||'';$('part').style.display=S.part?'inline-block':'none'}
+function build(i){
+  const c=S.scenes[i],sc=$('sc');sc.innerHTML='';els=[];
+  if(c.type==='hook'||c.type==='text'||c.type==='cta'){
+    const d=document.createElement('div');d.className='h';d.innerHTML=mark(c.text);
+    d.style.fontSize=(c.text.length>60?78:92)+'px';
+    sc.appendChild(d);d.style.top=Math.max(0,(700-d.offsetHeight)/2)+'px';els=[d];
+  }else if(c.type==='card'){
+    const d=document.createElement('div');d.className='card'+(c.style?' '+c.style:'');
+    d.innerHTML='<div class="k">'+(c.label||'')+'</div><div class="v">'+mark(c.text)+'</div>';
+    sc.appendChild(d);d.style.top=Math.max(0,(720-d.offsetHeight)/2)+'px';els=[d];
+  }else if(c.type==='number'){
+    const d=document.createElement('div');d.className='num';
+    d.innerHTML='<div class="n">'+c.value+'</div><div class="l">'+mark(c.text)+'</div>';
+    sc.appendChild(d);d.style.top=Math.max(0,(720-d.offsetHeight)/2)+'px';els=[d];
+  }else if(c.type==='chart'){
+    const ys=c.chart.ys,W=940,H=480,mn=Math.min(...ys),mx=Math.max(...ys),r=(mx-mn)||1;
+    const X=k=>20+(W-40)*k/(ys.length-1),Y=v=>20+(H-40)*(1-(v-mn)/r);
+    const pts=ys.map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+    const chg=(ys[ys.length-1]/ys[0]-1)*100;
+    sc.innerHTML='<div id="ch" style="position:absolute;left:70px;top:40px;width:940px">'+
+     '<div style="color:#fff;font-size:58px;font-weight:800;text-align:center">'+c.chart.name+'</div>'+
+     '<div style="color:#ffc93c;font-size:84px;font-weight:900;text-align:center">'+de(ys[ys.length-1])+'</div>'+
+     '<div style="color:'+(chg>=0?'#34f08a':'#ff6f91')+';font-size:44px;font-weight:700;text-align:center;margin-bottom:16px">'+(chg>=0?'+':'')+de(chg,1)+' % in 6 Monaten</div>'+
+     '<svg width="'+W+'" height="'+H+'"><defs><linearGradient id="af" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c657" stop-opacity=".32"/><stop offset="1" stop-color="#f6c657" stop-opacity="0"/></linearGradient></defs>'+
+     '<polygon id="ar" points="'+pts+' '+X(ys.length-1)+','+H+' '+X(0)+','+H+'" fill="url(#af)"/>'+
+     '<polyline id="ln" points="'+pts+'" fill="none" stroke="#ffd66b" stroke-width="8" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>'+
+     '<div style="color:rgba(255,255,255,.6);font-size:26px;text-align:center">Quelle: Yahoo Finance</div></div>';
+    els=[$('ch')];
+  }
+  cur=i;
+}
+function arm(el,a,len){el.setAttribute('x2',150+Math.cos(a)*len);el.setAttribute('y2',160+Math.sin(a)*len)}
+function setT(t){
+  let i=S.scenes.findIndex(c=>t>=c.t0&&t<c.t1);if(i<0)i=S.scenes.length-1;
+  if(i!==cur)build(i);
+  const c=S.scenes[i],lt=t-c.t0,dur=c.t1-c.t0,out=cl((lt-(dur-.25))/.25);
+  $('bar').firstChild.style.width=(100*cl(t/S.duration))+'%';
+  if(c.type==='chart'){const a=cl((lt-.2)/2.2);$('ln').style.strokeDashoffset=1-eo(a);$('ar').style.opacity=eo(a);
+    els[0].style.opacity=cl(lt/.25)*(1-out)}
+  else els.forEach(e=>{const a=cl(lt/.35),s=eb(a);e.style.opacity=cl(a*1.5)*(1-out);
+    e.style.transform='translateY('+((1-eo(a))*70)+'px) scale('+(.82+.18*s)+')'});
+  const sw=Math.sin(t*2.4),hype=(c.type==='hook'||c.type==='number'||c.type==='cta');
+  arm($('la'),hype?Math.PI*1.2+.15*Math.sin(t*5):Math.PI*.8+.12*sw,80);
+  arm($('ra'),hype?-Math.PI*.2-.15*Math.sin(t*5):Math.PI*.2-.12*sw,80);
+  $('ll').setAttribute('x2',150-30-3*sw);$('rl').setAttribute('x2',150+30+3*sw);
+  $('rkb').setAttribute('transform','translate(0,'+(Math.abs(Math.sin(t*(hype?6:3)))*-(hype?10:4))+')');
+  // Untertitel: 3 Wörter, aktuelles Wort gold
+  const ws=S.words;let k=ws.findIndex(w=>t<=w[2]);if(k<0)k=ws.length-1;
+  const g=Math.floor(k/3)*3,grp=ws.slice(g,g+3);
+  const show=grp.length&&t>=grp[0][1]-.05&&t<=grp[grp.length-1][2]+.4;
+  $('cap').innerHTML=show?grp.map((w,j)=>'<span'+((t>=w[1]&&t<=w[2]+.05)?' class="on"':'')+'>'+w[0]+'</span>').join(' '):'';
+}
+</script></body></html>

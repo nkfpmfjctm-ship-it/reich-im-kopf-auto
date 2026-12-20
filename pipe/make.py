@@ -158,10 +158,10 @@ def outline(items, hist):
     usr = ('Heute ist %s. Hier die aktuellen Wirtschafts- und Finanznachrichten:\n%s\n\n'
            'Bereits behandelte Themen (NICHT wiederholen): %s\n\n'
            'Wähle EIN Hauptthema von heute, das junge Menschen in Deutschland beim eigenen Geld betrifft, und plane '
-           'ein ca. 15-minütiges Video. Gib JSON:\n'
+           'ein ca. 9-minütiges Video. Gib JSON:\n'
            '{"thema": "kurz", "title": "YouTube-Titel max 70 Zeichen, neugierig, ehrlich", '
            '"hook": "worum es geht, 1 Satz", "news_ids": [Nummern der genutzten Nachrichten], '
-           '"chapters": [ genau 7 Objekte {"label": "Kapitelname max 4 Wörter", '
+           '"chapters": [ genau 5 Objekte {"label": "Kapitelname max 4 Wörter", '
            '"expert": einer von %s, "goal": "was dieses Kapitel erklärt", '
            '"chart": einer von %s oder null} ], '
            '"quote": {"text": "wörtliches, sicher belegtes, bekanntes Zitat auf Deutsch", "author": "Autor, Buch"} oder null, '
@@ -170,7 +170,7 @@ def outline(items, hist):
            'Nutze höchstens 2 Charts.') % (TODAY.strftime('%d.%m.%Y'), ntext, ', '.join(recent) or 'keine',
                                             list(EXP), list(CHARTS))
     o = ljson(sysm, usr, temp=0.7)
-    assert len(o['chapters']) >= 5
+    assert len(o['chapters']) >= 4
     return o
 
 
@@ -189,7 +189,7 @@ def write_part(o, ctx, kind, ch=None, prev=''):
     else:
         sysm = ('Du bist %s und schreibst ein Kapitel für „Reich im Kopf“.\n' % EXP.get(ch['expert'], EXP['Mindset'])
                 + KONZEPT + '\n' + RULES)
-        task = ('Kapitel „%s“: %s\nSchreibe ca. 260 Wörter Sprechtext. Knüpfe natürlich an das vorige Kapitel an '
+        task = ('Kapitel „%s“: %s\nSchreibe ca. 210 Wörter Sprechtext. Knüpfe natürlich an das vorige Kapitel an '
                 '(Ende vorher: „%s“), keine Wiederholung. ' % (ch['label'], ch['goal'], prev[-200:]) +
                 ('Erwähne den Kursverlauf der letzten 6 Monate (%s), den der Zuschauer gerade als Chart sieht: %s. '
                  % (ch['chart'], ch.get('chart_text', '')) if ch.get('chart_text') else ''))
@@ -245,17 +245,6 @@ def ffdur(p):
 
 def tts_all(texts):
     model = E.get('ELEVEN_MODEL', 'eleven_multilingual_v2')
-    need = sum(len(t) for t in texts)
-    try:
-        s = el('/v1/user/subscription')
-        left = s['character_limit'] - s['character_count']
-        log('ElevenLabs: benötigt %d, frei %d' % (need, left))
-        if left < need:
-            raise SystemExit('BUDGET: ElevenLabs-Zeichen reichen heute nicht (%d frei, %d nötig). Kein Video.' % (left, need))
-    except SystemExit:
-        raise
-    except Exception as ex:
-        log('Abo-Abfrage nicht möglich:', ex)
     vid = voice_id()
     segs = []
     for i, t in enumerate(texts):
@@ -283,7 +272,8 @@ def tts_all(texts):
                 en = b
         if cur:
             words.append([cur, st, en])
-        segs.append({'wav': wav, 'dur': ffdur(wav), 'words': words})
+        segs.append({'wav': wav, 'dur': ffdur(wav), 'words': words,
+                     'chars': list(zip(al['characters'], al['character_start_times_seconds']))})
         log('Ton Teil %d/%d: %.0f s' % (i + 1, len(texts), segs[-1]['dur']))
     lst = os.path.join(OUT, 'list.txt')
     open(lst, 'w').write(''.join("file '%s'\n" % s['wav'] for s in segs))
@@ -370,12 +360,8 @@ def yt_upload(video, thumb, meta):
 
 
 # ---------------- Hauptablauf ----------------
-def main():
+def make_long(items, hist):
     import render
-    hist = load_hist()
-    items = news()
-    if len(items) < 10:
-        raise RuntimeError('Zu wenige Nachrichten')
     o = outline(items, hist)
     log('Thema:', o['thema'], '|', o['title'])
     used = [items[i] for i in o.get('news_ids', []) if isinstance(i, int) and 0 <= i < len(items)][:12] or items[:8]
@@ -402,7 +388,7 @@ def main():
     bad = [b for b in BAN if b in low]
     if bad:
         raise RuntimeError('Verbotene Formulierung im Skript: %s' % bad)
-    if wc < 1500:
+    if wc < 1000:
         raise RuntimeError('Skript zu kurz (%d Wörter)' % wc)
     json.dump({'outline': o, 'parts': parts}, open(os.path.join(OUT, 'script.json'), 'w'), ensure_ascii=False, indent=1)
 
@@ -435,13 +421,171 @@ def main():
     open(os.path.join(OUT, 'description.txt'), 'w').write(meta['title'] + '\n\n' + desc)
 
     vid = yt_upload(video, thumb, meta)
-    if vid:
-        open(os.path.join(OUT, 'uploaded.txt'), 'w').write(vid)
-    hist.append({'date': TODAY.isoformat(), 'thema': o['thema'], 'title': o['title'], 'youtube': vid,
-                 'minuten': round(spec['duration'] / 60, 1)})
+    return {'thema': o['thema'], 'title': o['title'], 'youtube': vid, 'minuten': round(spec['duration'] / 60, 1)}
+
+
+
+# ================= SHORTS =================
+SHORT_ANGLES = ['aktuelle Nachricht des Tages', 'Denkfehler beim Geld', 'Rechenbeispiel mit Zinseszins',
+                'Zitat aus einem bekannten Finanzbuch', 'Alltagsfalle (Abo, Raten, Konsum)', 'Gewohnheit reicher Menschen',
+                'Mythos vs. Wahrheit', 'Gehalt und Netto verstehen']
+
+
+def short_plan(items, hist):
+    recent = [h['thema'] for h in hist[-40:]]
+    angle = SHORT_ANGLES[len(hist) % len(SHORT_ANGLES)]
+    ntext = '\n'.join('- [%d] %s: %s' % (i, x['t'], x['d'][:160]) for i, x in enumerate(items[:60]))
+    sysm = ('Du bist Kurzvideo-Autor für „Reich im Kopf“ (YouTube Shorts, TikTok, Instagram Reels). '
+            'Du weißt genau, was in den ersten 2 Sekunden fesselt und Leute bis zum Ende schauen lässt.\n' + KONZEPT + '\n' + RULES)
+    usr = ('Heute ist %s. Aktuelle Finanznachrichten:\n%s\n\nSchon gemachte Themen (nicht wiederholen): %s\n\n'
+           'Blickwinkel für dieses Short: %s.\n'
+           'Schreibe ein Short von 63 bis 72 Sekunden (ca. 165 bis 185 gesprochene Wörter). Aufbau: '
+           '1. Hook in Satz 1 (überraschende Zahl, provokante Frage oder klarer Widerspruch, max 12 Wörter). '
+           '2. Spannung aufbauen, 3. konkrete Zahl oder Beispiel, 4. Auflösung mit einer klaren Lehre, '
+           '5. letzter Satz: kurzer Aufruf, „Reich im Kopf“ zu folgen. Keine Begrüßung.\n'
+           'Teile den Text in 7 bis 10 Takte. Jeder Takt hat gesprochenen Text und eine Bildschirm-Szene.\n'
+           'Szenentypen: "hook" (text, groß, max 8 Wörter), "text" (Aussage max 8 Wörter), '
+           '"number" (value: große Zahl wie "18.000 €" oder "7 %%", text: Erklärung max 6 Wörter), '
+           '"card" (label in Großbuchstaben wie DENKFEHLER/MERKE/FAKT/GEGEN-SATZ, text max 8 Wörter, style: "p" pink für Fehler, "g" grün für Lösung, "" blau neutral), '
+           '"chart" (chart: einer von %s, nur wenn passend, höchstens einmal), "cta" (text, letzter Takt). '
+           'Markiere in Szenentexten 1 Schlüsselwort mit **so** (gold) oder __so__ (pink).\n'
+           'Gib JSON: {"thema":"kurz","title":"Titel max 70 Zeichen, neugierig","beats":[{"say":"...","type":"...","text":"...","value":"...","label":"...","style":"","chart":null}],'
+           '"caption":"Beschreibung 1-2 Sätze","hashtags":["8 passende deutsche Hashtags ohne #"],"news_ids":[genutzte Nummern]}'
+           ) % (TODAY.strftime('%d.%m.%Y'), ntext, ', '.join(recent) or 'keine', angle, list(CHARTS))
+    o = ljson(sysm, usr, temp=0.85, max_tokens=3000)
+    used = [items[i] for i in o.get('news_ids', []) if isinstance(i, int) and 0 <= i < len(items)][:6]
+    ctx = '\n'.join('- %s: %s' % (x['t'], x['d']) for x in used) or '(keine Nachricht genutzt, nur Allgemeinwissen)'
+    chk = ljson('Du bist strenger Faktenprüfer für deutsche Finanz-Kurzvideos. ' + RULES,
+                'Nachrichten:\n%s\n\nShort als JSON:\n%s\n\nPrüfe jede Zahl und Aussage. Korrigiere oder entferne alles, '
+                'was nicht gedeckt oder falsch ist, jede Kauf-/Verkaufsempfehlung und jedes Versprechen. Zitate nur, wenn '
+                'sicher wörtlich belegt, sonst als sinngemäß kennzeichnen. Struktur, Länge und Hook beibehalten. '
+                'Gib dasselbe JSON zurück.' % (ctx, json.dumps(o, ensure_ascii=False)), temp=0.2, max_tokens=3000)
+    if len(chk.get('beats', [])) >= 5:
+        o.update({k: chk[k] for k in ('beats', 'title', 'caption') if chk.get(k)})
+    for b in o['beats']:
+        b['say'] = re.sub(r'[*#_>`]', '', b.get('say', '')).strip()
+    o['beats'] = [b for b in o['beats'] if b['say']]
+    o['used'] = used
+    return o
+
+
+def make_short(items, hist):
+    import render
+    o = short_plan(items, hist)
+    text = ' '.join(b['say'] for b in o['beats'])
+    wc = len(text.split())
+    log('Short:', o['title'], '|', wc, 'Wörter')
+    if wc < int(E.get('SHORT_MIN_WORDS', 110)) or any(b in text.lower() for b in BAN):
+        raise RuntimeError('Short-Skript unbrauchbar (%d Wörter)' % wc)
+    segs, audio = tts_all([text])
+    seg = segs[0]
+    # Takt-Grenzen aus Zeichenzeiten
+    starts, pos = [], 0
+    for b in o['beats']:
+        starts.append(seg['chars'][min(pos, len(seg['chars']) - 1)][1])
+        pos += len(b['say']) + 1
+    dur = seg['dur']
+    scenes = []
+    for k, b in enumerate(o['beats']):
+        t0 = 0 if k == 0 else max(starts[k] - 0.1, 0)
+        t1 = dur if k == len(o['beats']) - 1 else max(starts[k + 1] - 0.1, t0 + 0.6)
+        sc = {'type': b.get('type') or 'text', 'text': b.get('text') or b['say'][:60], 't0': t0, 't1': t1,
+              'label': (b.get('label') or '').upper(), 'value': b.get('value') or '', 'style': b.get('style') or ''}
+        if sc['type'] == 'chart':
+            try:
+                sc['chart'] = chart(b.get('chart') or 'dax')
+            except Exception as ex:
+                log('Chart fehlgeschlagen', ex)
+                sc['type'] = 'text'
+        if sc['type'] == 'number' and not sc['value']:
+            sc['type'] = 'text'
+        scenes.append(sc)
+    spec = {'format': 'short', 'fps': 60, 'part': '', 'duration': dur, 'words': seg['words'], 'scenes': scenes}
+    json.dump(spec, open(os.path.join(OUT, 'spec.json'), 'w'), ensure_ascii=False)
+    log('Short-Länge: %.1f s' % dur)
+    render.stills(spec, [min(1.2, dur / 2)], os.path.join(OUT, 'coverraw'))
+    cover = os.path.join(OUT, 'thumb.jpg')
+    raw = [f for f in os.listdir(OUT) if f.startswith('coverraw')][0]
+    subprocess.check_call(['ffmpeg', '-y', '-v', 'error', '-i', os.path.join(OUT, raw), '-q:v', '2', cover])
+    video = os.path.join(OUT, 'video.mp4')
+    t0 = time.time()
+    render.video(spec, audio, video)
+    log('Gerendert in %.1f Min.' % ((time.time() - t0) / 60))
+    tags = [h.strip('# ') for h in o.get('hashtags', []) if isinstance(h, str)][:8]
+    for h in ('finanzen', 'geld', 'reichimkopf'):
+        if h not in [t.lower() for t in tags]:
+            tags.append(h)
+    hashtags = ' '.join('#' + t.replace(' ', '') for t in tags)
+    srcs = '\n'.join('Quelle: %s' % x['l'] for x in o['used'] if x.get('l'))
+    desc = '%s\n\n%s\n\n%s\nKeine Anlageberatung. Mit KI erstellt.' % (o.get('caption', ''), hashtags, srcs)
+    meta = {'title': (o['title'][:90] + ' #shorts')[:100], 'description': desc[:2000], 'caption': o.get('caption', ''),
+            'hashtags': hashtags, 'tags': tags, 'format': 'short'}
+    json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), ensure_ascii=False, indent=1)
+    open(os.path.join(OUT, 'description.txt'), 'w').write(meta['title'] + '\n\n' + desc)
+    vid = yt_upload(video, cover, meta)
+    return {'thema': o['thema'], 'title': o['title'], 'youtube': vid, 'sekunden': round(dur)}
+
+
+# ================= Planung & Budget =================
+EST = {'short': 1250, 'long': 9500}   # geschätzte ElevenLabs-Zeichen pro Video
+LONG_EVERY = 5                         # jedes 5. Video lang -> 80 % Shorts, 20 % lang
+
+
+def next_mode(hist):
+    if E.get('FORCE_MODE') in ('short', 'long'):
+        return E['FORCE_MODE']
+    since = 0
+    for h in reversed(hist):
+        if h.get('mode') == 'long':
+            break
+        since += 1
+    return 'long' if since >= LONG_EVERY - 1 else 'short'
+
+
+def budget_ok(need):
+    """Verteilt das Monatskontingent gleichmäßig: nur produzieren, wenn das bis heute 'angesparte' Budget reicht."""
+    try:
+        s = el('/v1/user/subscription')
+    except Exception as ex:
+        log('Abo-Abfrage nicht möglich:', ex)
+        return True
+    limit, used = s['character_limit'], s['character_count']
+    left = limit - used
+    reset = s.get('next_character_count_reset_unix') or 0
+    now = time.time()
+    cycle = 30 * 86400
+    elapsed = cycle - max(0, reset - now) if reset else cycle / 2
+    allowed = limit * min(1.0, max(0.0, elapsed / cycle)) + EST['short'] * 0.5
+    log('ElevenLabs: Limit %d, verbraucht %d, frei %d, angespart bis jetzt %d, nötig %d' % (limit, used, left, allowed, need))
+    if left < need:
+        return False
+    if E.get('IGNORE_PACING') == '1':
+        return True
+    return used + need <= allowed
+
+
+def main():
+    hist = load_hist()
+    mode = next_mode(hist)
+    need = EST[mode]
+    log('Geplant:', mode)
+    if not budget_ok(need):
+        log('PAUSE: ElevenLabs-Budget für heute aufgebraucht – nächster Versuch beim nächsten Termin.')
+        open(os.path.join(OUT, 'skipped.txt'), 'w').write(mode)
+        return
+    items = news()
+    if len(items) < 10:
+        raise RuntimeError('Zu wenige Nachrichten')
+    rec = make_short(items, hist) if mode == 'short' else make_long(items, hist)
+    rec.update({'date': TODAY.isoformat(), 'time': time.strftime('%H:%M'), 'mode': mode,
+                'tag': E.get('RELEASE_TAG', ''), 'uploaded': {'youtube': rec.get('youtube')}})
+    open(os.path.join(OUT, 'mode.txt'), 'w').write(mode)
+    if rec.get('youtube'):
+        open(os.path.join(OUT, 'uploaded.txt'), 'w').write(rec['youtube'])
+    hist.append(rec)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     json.dump(hist, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    log('FERTIG')
+    log('FERTIG', mode)
 
 
 if __name__ == '__main__':
