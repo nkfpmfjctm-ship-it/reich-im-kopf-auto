@@ -1,1 +1,27 @@
-[{"tag":"video-2026-12-20","date":"2026-12-20","plattformen":["youtube"]}]
+[
+ {
+  "tag": "video-2026-12-20",
+  "date": "2026-12-20",
+  "plattformen": [
+   "youtube"
+  ]
+ },
+ {
+  "tag": "v20261220-1501",
+  "date": "2026-12-20",
+  "plattformen": [
+   "youtube",
+   "instagram",
+   "tiktok"
+  ]
+ },
+ {
+  "tag": "v20261220-1505",
+  "date": "2026-12-20",
+  "plattformen": [
+   "youtube",
+   "instagram",
+   "tiktok"
+  ]
+ }
+]
