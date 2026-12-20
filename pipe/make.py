@@ -137,6 +137,16 @@ RULES = ("REGELN: Deutsch, Du-Form, kurze klare Sätze, gesprochen (kein Markdow
          "keine Emojis, Zahlen als Ziffern). Keine Kauf- oder Verkaufsempfehlung, keine Renditeversprechen, "
          "keine Anlageberatung. Nur Fakten nennen, die in den gelieferten Nachrichten stehen oder allgemein "
          "gesichertes Wissen sind; erfinde keine Zahlen, Studien oder Zitate.")
+STORY = ("ERZÄHLWEISE – DOPAMIN-SCHLEIFE (Pflicht): Erzähle Finanzwissen als Geschichte, nicht als Vortrag. "
+         "Jede Schleife hat 4 Schritte: "
+         "1) EINSATZ: eine Figur, mit der man mitfiebert (z. B. „Lisa, 24, Azubi“ oder der Zuschauer selbst als „du“), "
+         "etwas Konkretes, das auf dem Spiel steht (Geld, Wohnung, Freiheit, Rente), und Zeitdruck (Frist, Datum, Alter). "
+         "2) GROSSE FRAGE: gerade so viel Kontext, dass im Kopf eine Frage aufploppt („Schafft sie es?“, „Was passiert mit dem Geld?“). "
+         "3) FINTE: breche die Erwartung – wenn alles auf A hindeutet, zeige überraschend B (Kontrast, unerwartete Zahl, die Wahrheit hinter dem Mythos). "
+         "4) NEUER HAKEN: sofort die nächste offene Frage setzen, damit die nächste Schleife beginnt. "
+         "Schleifen greifen ineinander; die große Frage wird erst am Ende ganz aufgelöst. "
+         "Erfundene Beispielfiguren sind erlaubt, müssen aber als Beispiel erkennbar sein („Stell dir vor …“, „Nehmen wir Lisa …“); "
+         "erfinde nie echte Personen, Firmen, Studien, Zitate oder Nachrichten. Alle Zahlen müssen realistisch und rechnerisch korrekt sein.")
 BAN = ['garantiert', 'sicherer gewinn', 'kauf jetzt', 'kaufe jetzt', 'jetzt kaufen', 'risikofrei', 'ohne risiko',
        'verdopple', 'schnell reich']
 CHARTS = {'dax': ('DAX', '%5EGDAXI'), 'sp500': ('S&P 500', '%5EGSPC'), 'gold': ('Gold (USD/Unze)', 'GC%3DF'),
@@ -166,7 +176,9 @@ def outline(items, hist):
            '"chart": einer von %s oder null} ], '
            '"quote": {"text": "wörtliches, sicher belegtes, bekanntes Zitat auf Deutsch", "author": "Autor, Buch"} oder null, '
            '"tags": [10 Suchbegriffe], "description": "2-3 Sätze für die Videobeschreibung"}\n'
-           'Kapitel 1 erklärt die Nachricht, die letzten Kapitel die Mindset-Lehre und was man konkret tun kann. '
+           'Baue das ganze Video als Finanz-Story mit Dopamin-Schleifen: ' + STORY + ' Eine Hauptfigur zieht sich durch alle Kapitel. '
+           'Jedes Kapitel ist eine Schleife (Einsatz, Frage, Finte, neuer Haken). Kapitel 1 setzt den großen Einsatz mit der Nachricht des Tages, '
+           'die letzten Kapitel lösen auf: die Mindset-Lehre und was man konkret tun kann. Beschreibe im Feld goal die Finte des Kapitels. '
            'Nutze höchstens 2 Charts.') % (TODAY.strftime('%d.%m.%Y'), ntext, ', '.join(recent) or 'keine',
                                             list(EXP), list(CHARTS))
     o = ljson(sysm, usr, temp=0.7)
@@ -177,8 +189,8 @@ def outline(items, hist):
 def write_part(o, ctx, kind, ch=None, prev=''):
     if kind == 'intro':
         sysm = 'Du bist Sprecher-Autor von „Reich im Kopf“.\n' + KONZEPT + '\n' + RULES
-        task = ('Schreibe den Einstieg (ca. 130 Wörter): starke erste Frage oder überraschende Zahl aus der Nachricht, '
-                'warum das Thema jetzt wichtig ist, was der Zuschauer am Ende weiß. Kein „Hallo und willkommen“.')
+        task = ('Schreibe den Einstieg (ca. 130 Wörter): ' + STORY + ' Setze sofort den Einsatz (Hauptfigur, was auf dem Spiel steht, Zeitdruck) '
+                'mit der Nachricht des Tages, stelle die große Frage des Videos und ende mit einem Haken. Kein „Hallo und willkommen“.')
     elif kind == 'outro':
         sysm = 'Du bist Sprecher-Autor von „Reich im Kopf“.\n' + KONZEPT + '\n' + RULES
         q = o.get('quote')
@@ -189,8 +201,10 @@ def write_part(o, ctx, kind, ch=None, prev=''):
     else:
         sysm = ('Du bist %s und schreibst ein Kapitel für „Reich im Kopf“.\n' % EXP.get(ch['expert'], EXP['Mindset'])
                 + KONZEPT + '\n' + RULES)
-        task = ('Kapitel „%s“: %s\nSchreibe ca. 210 Wörter Sprechtext. Knüpfe natürlich an das vorige Kapitel an '
-                '(Ende vorher: „%s“), keine Wiederholung. ' % (ch['label'], ch['goal'], prev[-200:]) +
+        task = ('Kapitel „%s“: %s\nSchreibe ca. 210 Wörter Sprechtext als eine Dopamin-Schleife: ' % (ch['label'], ch['goal']) + STORY +
+                ' Führe die Geschichte der Hauptfigur weiter, baue die Finte ein und ende mit einem neuen Haken zum nächsten Kapitel. '
+                'Knüpfe natürlich an das vorige Kapitel an '
+                '(Ende vorher: „%s“), keine Wiederholung. ' % (prev[-200:],) +
                 ('Erwähne den Kursverlauf der letzten 6 Monate (%s), den der Zuschauer gerade als Chart sieht: %s. '
                  % (ch['chart'], ch.get('chart_text', '')) if ch.get('chart_text') else ''))
     usr = ('Video: „%s“ – %s\nNachrichten dazu:\n%s\n\n%s\nGib JSON: {"text": "Sprechtext", '
@@ -243,7 +257,11 @@ def ffdur(p):
                                           '-of', 'csv=p=0', p]).decode().strip())
 
 
+_CHARS = [0]
+
+
 def tts_all(texts):
+    _CHARS[0] += sum(len(t) for t in texts)
     model = E.get('ELEVEN_MODEL', 'eleven_multilingual_v2')
     vid = voice_id()
     segs = []
@@ -439,10 +457,10 @@ def short_plan(items, hist):
             'Du weißt genau, was in den ersten 2 Sekunden fesselt und Leute bis zum Ende schauen lässt.\n' + KONZEPT + '\n' + RULES)
     usr = ('Heute ist %s. Aktuelle Finanznachrichten:\n%s\n\nSchon gemachte Themen (nicht wiederholen): %s\n\n'
            'Blickwinkel für dieses Short: %s.\n'
-           'Schreibe ein Short von 63 bis 72 Sekunden (ca. 165 bis 185 gesprochene Wörter). Aufbau: '
-           '1. Hook in Satz 1 (überraschende Zahl, provokante Frage oder klarer Widerspruch, max 12 Wörter). '
-           '2. Spannung aufbauen, 3. konkrete Zahl oder Beispiel, 4. Auflösung mit einer klaren Lehre, '
-           '5. letzter Satz: kurzer Aufruf, „Reich im Kopf“ zu folgen. Keine Begrüßung.\n'
+           'Schreibe eine Finanz-Story als Short von 63 bis 72 Sekunden (ca. 165 bis 185 gesprochene Wörter). '
+           + STORY + ' Für das Short: Satz 1 ist zugleich Einsatz und Haken (max 12 Wörter, Figur + Risiko + Zeitdruck oder schockierende Zahl). '
+           'Mindestens 2 ineinandergreifende Schleifen, die Finte kurz nach der Mitte, die Auflösung erst in den letzten 10 Sekunden. '
+           'Letzter Satz: neuer Haken plus Aufruf, „Reich im Kopf“ zu folgen (z. B. „Was Lisa danach gemacht hat, siehst du im nächsten Video – folge Reich im Kopf.“). Keine Begrüßung.\n'
            'Teile den Text in 7 bis 10 Takte. Jeder Takt hat gesprochenen Text und eine Bildschirm-Szene.\n'
            'Szenentypen: "hook" (text, groß, max 8 Wörter), "text" (Aussage max 8 Wörter), '
            '"number" (value: große Zahl wie "18.000 €" oder "7 %%", text: Erklärung max 6 Wörter), '
@@ -544,17 +562,23 @@ def next_mode(hist):
 
 def budget_ok(need):
     """Verteilt das Monatskontingent gleichmäßig: nur produzieren, wenn das bis heute 'angesparte' Budget reicht."""
-    try:
-        s = el('/v1/user/subscription')
-    except Exception as ex:
-        log('Abo-Abfrage nicht möglich:', ex)
-        return True
-    limit, used = s['character_limit'], s['character_count']
-    left = limit - used
-    reset = s.get('next_character_count_reset_unix') or 0
     now = time.time()
     cycle = 30 * 86400
-    elapsed = cycle - max(0, reset - now) if reset else cycle / 2
+    try:
+        s = el('/v1/user/subscription')
+        limit, used = s['character_limit'], s['character_count']
+        reset = s.get('next_character_count_reset_unix') or 0
+        elapsed = cycle - max(0, reset - now) if reset else cycle / 2
+    except Exception as ex:
+        # Schlüssel ohne Leserecht: selbst mitzählen (Kalendermonat)
+        limit = int(E.get('ELEVEN_LIMIT') or 30000)
+        ym = TODAY.strftime('%Y-%m')
+        used = sum(h.get('chars', 0) for h in load_hist() if str(h.get('date', '')).startswith(ym))
+        import calendar
+        dim = calendar.monthrange(TODAY.year, TODAY.month)[1]
+        elapsed = cycle * (TODAY.day - 0.5 + time.localtime().tm_hour / 24) / dim
+        log('Abo-Abfrage nicht möglich (%s) – zähle selbst: %d von %d Zeichen diesen Monat' % (ex, used, limit))
+    left = limit - used
     allowed = limit * min(1.0, max(0.0, elapsed / cycle)) + EST['short'] * 0.5
     log('ElevenLabs: Limit %d, verbraucht %d, frei %d, angespart bis jetzt %d, nötig %d' % (limit, used, left, allowed, need))
     if left < need:
@@ -577,6 +601,7 @@ def main():
     if len(items) < 10:
         raise RuntimeError('Zu wenige Nachrichten')
     rec = make_short(items, hist) if mode == 'short' else make_long(items, hist)
+    rec['chars'] = _CHARS[0]
     rec.update({'date': TODAY.isoformat(), 'time': time.strftime('%H:%M'), 'mode': mode,
                 'tag': E.get('RELEASE_TAG', ''), 'uploaded': {'youtube': rec.get('youtube')}})
     open(os.path.join(OUT, 'mode.txt'), 'w').write(mode)
