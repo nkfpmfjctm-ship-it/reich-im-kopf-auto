@@ -571,7 +571,7 @@ def budget_ok(need):
         elapsed = cycle - max(0, reset - now) if reset else cycle / 2
     except Exception as ex:
         # Schlüssel ohne Leserecht: selbst mitzählen (Kalendermonat)
-        limit = int(E.get('ELEVEN_LIMIT') or 30000)
+        limit = int(E.get('ELEVEN_LIMIT') or 121000)
         ym = TODAY.strftime('%Y-%m')
         used = sum(h.get('chars', 0) for h in load_hist() if str(h.get('date', '')).startswith(ym))
         import calendar
