@@ -28,9 +28,11 @@
   "tag": "v20261220-1450",
   "date": "2026-12-20",
   "plattformen": [
-   "youtube",
    "instagram",
    "tiktok"
+  ],
+  "offen": [
+   "youtube"
   ]
  }
 ]
