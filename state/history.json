@@ -197,5 +197,27 @@
   "uploaded": {
    "youtube": null
   }
+ },
+ {
+  "thema": "Jonas Vermögensfalle Teil 3",
+  "title": "Jonas legt den Hebel um: Vermögen retten (Teil 3/3)",
+  "youtube": null,
+  "sekunden": 57,
+  "serie": {
+   "name": "Jonas Vermögensfalle",
+   "part": 3,
+   "of": 3,
+   "recap": "Jonas hat jahrelang Geld auf dem Girokonto liegen gelassen und die Macht der Zeit unterschätzt. Nun will er seinen Fehler korrigieren.",
+   "next_hook": "Welche Hürde Jonas zehn Jahre später meistern musste, erfährst du in der nächsten Geschichte."
+  },
+  "chars": 0,
+  "stimme": "Thorsten (kostenlos)",
+  "date": "2026-12-22",
+  "time": "17:17",
+  "mode": "short",
+  "tag": "v20261222-1709",
+  "uploaded": {
+   "youtube": null
+  }
  }
 ]
