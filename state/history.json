@@ -175,5 +175,27 @@
   "uploaded": {
    "youtube": null
   }
+ },
+ {
+  "thema": "Kosten des Nicht-Investierens",
+  "title": "Jonas verliert 150.000 Euro – ohne es zu merken (Teil 2/3)",
+  "youtube": null,
+  "sekunden": 91,
+  "serie": {
+   "name": "Jonas Vermögensfalle",
+   "part": 2,
+   "of": 3,
+   "recap": "Jonas spart mit 23 Jahren Geld auf dem Girokonto und verkennt die Macht der Zeit. Der letzte offene Haken war, wie viel Vermögen er dadurch liegen lässt.",
+   "next_hook": "Welchen simplen Hebel legt Jonas um, um den Fehler sofort zu korrigieren?"
+  },
+  "chars": 1159,
+  "stimme": "Helmut (ElevenLabs)",
+  "date": "2026-12-22",
+  "time": "11:58",
+  "mode": "short",
+  "tag": "v20261222-1146",
+  "uploaded": {
+   "youtube": null
+  }
  }
 ]
