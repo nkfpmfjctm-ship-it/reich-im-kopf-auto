@@ -153,5 +153,27 @@
   "uploaded": {
    "youtube": null
   }
+ },
+ {
+  "thema": "Zinseszins und langfristiges Sparen",
+  "title": "Zinsen steigen (Teil 1/3)",
+  "youtube": null,
+  "sekunden": 81,
+  "serie": {
+   "name": "Jonas Vermögensfalle",
+   "part": 1,
+   "of": 3,
+   "recap": "Jonas spart mit 23 Jahren Geld auf dem Girokonto und verkennt die Macht der Zeit.",
+   "next_hook": "Wie hoch ist die Summe, die Jonas am Ende verliert?"
+  },
+  "chars": 1012,
+  "stimme": "Helmut (ElevenLabs)",
+  "date": "2026-12-22",
+  "time": "05:28",
+  "mode": "short",
+  "tag": "v20261222-0524",
+  "uploaded": {
+   "youtube": null
+  }
  }
 ]
