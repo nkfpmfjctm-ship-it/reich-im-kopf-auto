@@ -219,5 +219,27 @@
   "uploaded": {
    "youtube": null
   }
+ },
+ {
+  "thema": "Mieten und Wohnkosten",
+  "title": "Wohnen wird zu teuer? Die überraschende Wahrheit (Teil 1/3)",
+  "youtube": null,
+  "sekunden": 66,
+  "serie": {
+   "name": "Das Wohn-Geheimnis",
+   "part": 1,
+   "of": 3,
+   "recap": "Teil 1 startet mit der scheinbaren Mietkrise und zeigt den ersten überraschenden Blick auf die tatsächliche Belastung.",
+   "next_hook": "Welche geheime Kennzahl nutzen Vermögende bei Wohnkosten?"
+  },
+  "chars": 0,
+  "stimme": "Thorsten (kostenlos)",
+  "date": "2026-12-23",
+  "time": "05:32",
+  "mode": "short",
+  "tag": "v20261223-0524",
+  "uploaded": {
+   "youtube": null
+  }
  }
 ]
